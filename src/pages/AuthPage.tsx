@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { ShieldCheck, Lock, User, MapPin, Calendar, Eye, EyeOff, Fingerprint, AlertCircle, Check, RefreshCw } from 'lucide-react';
+import { ShieldCheck, Lock, User, MapPin, Calendar, Eye, EyeOff, Fingerprint, AlertCircle, Check, RefreshCw, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { navigate } from '@/App';
 import { AppHeader } from '@/components/AppHeader';
@@ -7,6 +7,14 @@ import { AppHeader } from '@/components/AppHeader';
 interface AuthPageProps {
   mode: 'login' | 'register';
 }
+
+type PolicyDialog = 'terms' | 'privacy' | 'refund' | null;
+
+const policyTitles = {
+  terms: 'KHBV.D Education Platform – Terms & Conditions',
+  privacy: 'Privacy Policy',
+  refund: 'Refund & Cancellation Policy',
+} as const;
 
 function generateCaptcha(): string {
   const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -32,6 +40,8 @@ export function AuthPage({ mode }: AuthPageProps) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState('');
+  const [emailAddress, setEmailAddress] = useState('');
+  const [mobileNumber, setMobileNumber] = useState('');
   const [gender, setGender] = useState('');
   const [age, setAge] = useState('');
   const [district, setDistrict] = useState('');
@@ -42,6 +52,9 @@ export function AuthPage({ mode }: AuthPageProps) {
   const [biometricStatus, setBiometricStatus] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [policyDialog, setPolicyDialog] = useState<PolicyDialog>(null);
 
   useEffect(() => {
     setIsLogin(mode === 'login');
@@ -50,85 +63,126 @@ export function AuthPage({ mode }: AuthPageProps) {
   // Supabase auth requires an email field internally — we use username to construct a fake email
   const emailFromUsername = (uname: string) => `${uname.toLowerCase().replace(/[^a-z0-9]/g, '')}@khbvd.app`;
 
-  const handleRegister = useCallback(async () => {
-    setError('');
+const handleRegister = useCallback(async () => {
+  setError('');
+  setNotice('');
 
-    if (!username || !password || !fullName || !gender || !age || !district || !state || !pincode) {
-      setError('Please fill in all fields.');
-      return;
-    }
-    if (captchaInput.toUpperCase() !== captcha) {
-      setError('Captcha does not match. Please try again.');
-      setCaptcha(generateCaptcha());
-      setCaptchaInput('');
-      return;
-    }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters long.');
-      return;
-    }
-    if (username.length < 3) {
-      setError('Username must be at least 3 characters long.');
-      return;
-    }
-    if (pincode.length !== 6) {
-      setError('Pincode must be 6 digits.');
-      return;
-    }
+  if (!username || !password || !fullName || !gender || !age || !district || !state || !pincode) {
+    setError('Please fill in all required fields.');
+    return;
+  }
+  if (!/^[a-z0-9]{3,64}$/i.test(username.trim())) {
+    setError('Use 3–64 letters and numbers for your username.');
+    return;
+  }
+  if (emailAddress.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAddress.trim())) {
+    setError('Enter a valid email address.');
+    return;
+  }
+  if (Number(age) < 14 || Number(age) > 60 || !/^\d{6}$/.test(pincode)) {
+    setError('Enter an age from 14 to 60 and a valid 6-digit pincode.');
+    return;
+  }
+  if (password.length < 6) {
+    setError('Your password must be at least 6 characters.');
+    return;
+  }
 
-    setLoading(true);
+ if (captchaInput.trim().toUpperCase() !== captcha) {
+  setError('Incorrect captcha. Please try again.');
+  return;
+  }
+ if (!termsAccepted) {
+   setError('Please accept the Terms & Conditions, Privacy Policy, and Refund & Cancellation Policy.');
+   return;
+ }
+  setLoading(true);
+
+  try {
     const fakeEmail = emailFromUsername(username);
+   const termsAcceptedAt = new Date().toISOString();
+
     const { data, error: signUpError } = await supabase.auth.signUp({
       email: fakeEmail,
       password,
+      options: {
+        data: {
+          full_name: fullName.trim(),
+          username: username.trim(),
+          email_address: emailAddress.trim(),
+          mobile_number: mobileNumber.trim(),
+          gender,
+          age: parseInt(age, 10),
+          district: district.trim(),
+          state,
+          pincode: pincode.trim(),
+          terms_accepted: true,
+          terms_accepted_at: termsAcceptedAt,
+        },
+      },
     });
 
     if (signUpError) {
-      if (signUpError.message.includes('already registered') || signUpError.message.includes('already been registered')) {
+      if (
+        signUpError.message.includes('already registered') ||
+        signUpError.message.includes('already been registered')
+      ) {
         setError('This username is already taken. Please choose another.');
       } else {
         setError(signUpError.message);
       }
-      setLoading(false);
       return;
     }
-
-    if (data.user) {
-      const { error: profileError } = await supabase.from('profiles').insert({
-        id: data.user.id,
-        full_name: fullName,
-        gender,
-        age: parseInt(age),
-        district,
-        state,
-        pincode,
-        username,
-      });
-
-      if (profileError) {
-        setError('Account created but profile setup failed. Please try signing in.');
-      } else {
-        navigate('/');
-      }
+if (data.session) {
+      navigate('/');
+} else if (data.user) {
+  setNotice('Your account was created, but this Supabase project requires email confirmation. Contact the administrator to confirm this username-based account.');
     }
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : 'Registration failed. Please try again.'
+      );
+    } finally {
     setLoading(false);
-  }, [username, password, fullName, gender, age, district, state, pincode, captcha, captchaInput]);
-
+  }
+  }, [
+  username,
+  password,
+  fullName,
+  emailAddress,
+  mobileNumber,
+  gender,
+  age,
+  district,
+  state,
+  pincode,
+  captcha,
+  captchaInput,
+  termsAccepted,
+  ]);
   const handleLogin = useCallback(async () => {
     setError('');
+    setNotice('');
     if (!username || !password) {
       setError('Please enter your username and password.');
       return;
     }
     setLoading(true);
-    const fakeEmail = emailFromUsername(username);
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email: fakeEmail, password });
-    if (signInError) {
-      setError('Invalid username or password.');
+    try {
+      const fakeEmail = emailFromUsername(username);
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email: fakeEmail, password });
+      if (signInError) {
+        setError('Invalid username or password.');
+        return;
+      }
+      navigate('/');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Sign in failed. Check your connection and try again.');
+    } finally {
       setLoading(false);
-      return;
     }
-    navigate('/');
   }, [username, password]);
 
   const handleBiometric = async () => {
@@ -171,6 +225,7 @@ export function AuthPage({ mode }: AuthPageProps) {
             <p className="text-sm text-rose-700">{error}</p>
           </div>
         )}
+        {notice && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
 
         {biometricStatus && (
           <div className="mb-4 p-3 bg-teal-50 border border-teal-200 rounded-xl flex items-start gap-2 animate-fade-in">
@@ -346,6 +401,31 @@ export function AuthPage({ mode }: AuthPageProps) {
                 </div>
               </div>
 
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="label-text">Email Address (optional)</label>
+                  <input
+                    type="email"
+                    value={emailAddress}
+                    onChange={(e) => setEmailAddress(e.target.value)}
+                    className="input-field"
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                  />
+                </div>
+                <div>
+                  <label className="label-text">Mobile Number (optional)</label>
+                  <input
+                    type="tel"
+                    value={mobileNumber}
+                    onChange={(e) => setMobileNumber(e.target.value)}
+                    className="input-field"
+                    placeholder="Enter mobile number"
+                    autoComplete="tel"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="label-text">Password</label>
                 <div className="relative">
@@ -392,10 +472,35 @@ export function AuthPage({ mode }: AuthPageProps) {
                 </div>
               </div>
 
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <h2 className="text-sm font-semibold text-slate-800">{policyTitles.terms}</h2>
+                <ol className="mt-2 list-decimal space-y-2 pl-5 text-xs leading-relaxed text-slate-600">
+                  <li><strong>Account Responsibility:</strong> Users must provide correct registration details and keep their login credentials secure. Users under 18 must have parental or guardian consent.</li>
+                  <li><strong>Payments &amp; Subscriptions:</strong> Users must follow the selected subscription plan, payment rules and refund policy. Paid features are available according to the purchased plan.</li>
+                  <li><strong>Educational Content:</strong> Study materials, assignments and mock tests are for educational purposes only. Copying, sharing or selling platform content without permission is prohibited.</li>
+                </ol>
+                <div className="mt-4 flex min-h-11 items-start gap-3 text-sm leading-relaxed text-slate-700">
+                  <input
+                    id="terms-acceptance"
+                    type="checkbox"
+                    checked={termsAccepted}
+                    onChange={(event) => setTermsAccepted(event.target.checked)}
+                    aria-labelledby="terms-acceptance-label"
+                    className="mt-0.5 h-5 w-5 flex-shrink-0 accent-emerald-600"
+                  />
+                  <span id="terms-acceptance-label">
+                    I agree to the{' '}
+                    <button type="button" onClick={() => setPolicyDialog('terms')} className="font-medium text-teal-700 underline underline-offset-2">Terms &amp; Conditions</button>,{' '}
+                    <button type="button" onClick={() => setPolicyDialog('privacy')} className="font-medium text-teal-700 underline underline-offset-2">Privacy Policy</button>, and{' '}
+                    <button type="button" onClick={() => setPolicyDialog('refund')} className="font-medium text-teal-700 underline underline-offset-2">Refund &amp; Cancellation Policy</button>.
+                  </span>
+                </div>
+              </div>
+
               <button
                 onClick={handleRegister}
-                disabled={loading}
-                className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50"
+                disabled={loading || !termsAccepted}
+                className="btn-primary w-full flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {loading ? 'Creating account...' : 'Create Account'}
                 {!loading && <Check className="w-4 h-4" />}
@@ -414,6 +519,46 @@ export function AuthPage({ mode }: AuthPageProps) {
           </button>
         </p>
       </div>
+
+      {policyDialog && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setPolicyDialog(null);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="policy-dialog-title"
+            className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-xl sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <h2 id="policy-dialog-title" className="font-heading text-lg font-bold text-slate-900">{policyTitles[policyDialog]}</h2>
+              <button type="button" onClick={() => setPolicyDialog(null)} aria-label="Close policy" className="rounded-lg p-1 text-slate-500 hover:bg-slate-100">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            {policyDialog === 'terms' ? (
+              <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-relaxed text-slate-700">
+                <li><strong>Account Responsibility:</strong> Users must provide correct registration details and keep their login credentials secure. Users under 18 must have parental or guardian consent.</li>
+                <li><strong>Payments &amp; Subscriptions:</strong> Users must follow the selected subscription plan, payment rules and refund policy. Paid features are available according to the purchased plan.</li>
+                <li><strong>Educational Content:</strong> Study materials, assignments and mock tests are for educational purposes only. Copying, sharing or selling platform content without permission is prohibited.</li>
+              </ol>
+            ) : policyDialog === 'privacy' ? (
+              <div className="mt-4 space-y-3 text-sm leading-relaxed text-slate-700">
+                <p>Registration details are used to create and manage your account and provide the platform’s educational features. Account information is stored in the platform’s Supabase database.</p>
+                <p>Keep your login credentials secure. For questions about your account information, contact the platform administrator.</p>
+              </div>
+            ) : (
+              <div className="mt-4 space-y-3 text-sm leading-relaxed text-slate-700">
+                <p>Paid features are available according to the subscription plan purchased. Payment, cancellation and refund requests are handled according to the applicable plan and payment rules.</p>
+                <p>For help with a cancellation or refund request, contact the platform administrator with your account and payment details.</p>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
 }

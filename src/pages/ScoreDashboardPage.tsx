@@ -16,10 +16,13 @@ const TRACK_NAMES: Record<string, string> = {
   'degree-nonit': 'BE / B.Tech · Non-IT',
   'business-hr': 'Business Postgraduate · HR',
   'business-operations': 'Business Postgraduate · Operations',
+  'business-finance': 'MBA & Business · Finance',
+  'business-product': 'MBA & Business · Product',
   'business-management': 'Business Postgraduate · Business Management',
+  diploma: 'Diploma',
 };
 
-const DEGREE_TRACKS = ['degree-it', 'degree-nonit', 'business-hr', 'business-operations', 'business-management'];
+const DEGREE_TRACKS = ['degree-it', 'degree-nonit', 'business-hr', 'business-operations', 'business-finance', 'business-product', 'business-management', 'diploma'];
 
 export function ScoreDashboardPage({ track }: ScoreDashboardPageProps) {
   const { profile } = useAuth();

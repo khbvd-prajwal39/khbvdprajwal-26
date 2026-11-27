@@ -30,20 +30,33 @@ CREATE TABLE IF NOT EXISTS exam_reviews (
   CONSTRAINT exam_reviews_attempt_id_key UNIQUE (attempt_id)
 );
 
-ALTER TABLE exam_reviews ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.exam_reviews ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "Users can view own exam reviews" ON exam_reviews;
-CREATE POLICY "Users can view own exam reviews" ON exam_reviews
-  FOR SELECT TO authenticated USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Users can view own exam reviews" ON public.exam_reviews;
+CREATE POLICY "Users can view own exam reviews" ON public.exam_reviews
+  FOR SELECT TO authenticated
+  USING (auth.uid() = user_id);
 
-DROP POLICY IF EXISTS "Users can create own exam reviews" ON exam_reviews;
-CREATE POLICY "Users can create own exam reviews" ON exam_reviews
-  FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Users can create own exam reviews" ON public.exam_reviews;
+CREATE POLICY "Users can create own exam reviews" ON public.exam_reviews
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    auth.uid() = user_id
+    AND EXISTS (
+      SELECT 1
+      FROM public.exam_attempts
+      WHERE exam_attempts.id = exam_reviews.attempt_id
+        AND exam_attempts.user_id = auth.uid()
+    )
+  );
 
-DROP POLICY IF EXISTS "Users can update own exam reviews" ON exam_reviews;
-CREATE POLICY "Users can update own exam reviews" ON exam_reviews
-  FOR UPDATE TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Users can update own exam reviews" ON public.exam_reviews;
+CREATE POLICY "Users can update own exam reviews" ON public.exam_reviews
+  FOR UPDATE TO authenticated
+  USING (auth.uid() = user_id)
+  WITH CHECK (auth.uid() = user_id);
 
-DROP POLICY IF EXISTS "Users can delete own exam reviews" ON exam_reviews;
-CREATE POLICY "Users can delete own exam reviews" ON exam_reviews
-  FOR DELETE TO authenticated USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS "Users can delete own exam reviews" ON public.exam_reviews;
+CREATE POLICY "Users can delete own exam reviews" ON public.exam_reviews
+  FOR DELETE TO authenticated
+  USING (auth.uid() = user_id);

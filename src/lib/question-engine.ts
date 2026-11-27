@@ -94,7 +94,7 @@ const chemistry: QuestionTemplate[] = [
     ],
     medium: [
       { q: 'The maximum number of electrons in the M shell is:', options: ['8', '18', '32', '2'], correct: 1, explanation: 'Max electrons = 2n², for n=3: 2×9=18.' },
-      { q: 'Which has same number of neutrons as ¹⁴C?', options: ['¹⁶O', '¹⁴N', '¹²C', '¹⁵N'], correct: 1, explanation: '¹⁴C has 8 neutrons. ¹⁴N also has 7 neutrons — actually ¹⁶O has 8 neutrons.' },
+      { q: 'Which has same number of neutrons as ¹⁴C?', options: ['¹⁶O', '¹⁴N', '¹²C', '¹⁵N'], correct: 0, explanation: '¹⁴C has 8 neutrons, and ¹⁶O also has 8 neutrons.' },
       { q: 'Quantum number that describes shape of orbital:', options: ['Principal (n)', 'Azimuthal (l)', 'Magnetic (m)', 'Spin (s)'], correct: 1, explanation: 'Azimuthal quantum number l determines orbital shape.' },
       { q: 'For n=3, the possible values of azimuthal quantum number l are:', options: ['0,1', '0,1,2', '1,2,3', '0,1,2,3'], correct: 1, explanation: 'l ranges from 0 to n-1, so 0,1,2.' },
     ],
@@ -144,7 +144,7 @@ const chemistry: QuestionTemplate[] = [
     medium: [
       { q: 'pH of 0.001 M HCl solution is:', options: ['2', '3', '1', '4'], correct: 1, explanation: 'pH = -log(10⁻³) = 3.' },
       { q: 'For a first-order reaction, half-life is:', options: ['Depends on concentration', 'Independent of concentration', 'Proportional to rate', 'Zero'], correct: 1, explanation: 'First-order t₁/₂ = 0.693/k — independent of concentration.' },
-      { q: 'The equilibrium constant for N₂ + 3H₂ ⇌ 2NH₃ is Kc. If concentrations all double, Q becomes:', options: ['2Kc', '4Kc', 'Kc', '8Kc'], correct: 1, explanation: 'Q = (2[NH₃])²/((2[N₂])(2[H₂])³) = 4/8 × Kc... actually Q = 4[NH₃]²/(8[N₂][H₂]³) = Kc/2.' },
+      { q: 'The equilibrium constant for N₂ + 3H₂ ⇌ 2NH₃ is Kc. If concentrations all double, Q becomes:', options: ['Kc/4', '2Kc', 'Kc', '4Kc'], correct: 0, explanation: 'The reaction quotient scales by 2²/(2¹ × 2³) = 1/4, so the new value is Kc/4.' },
     ],
     difficult: [
       { q: 'For reaction A→B, rate doubles when temperature rises from 300K to 310K. Activation energy (approx):', options: ['53 kJ/mol', '5.3 kJ/mol', '530 kJ/mol', '106 kJ/mol'], correct: 0, explanation: 'Using Arrhenius: ln2 = Ea/R × (10/(300×310)), Ea ≈ 53 kJ/mol.' },
@@ -165,7 +165,7 @@ const mathematics: QuestionTemplate[] = [
     medium: [
       { q: '∫x² dx equals:', options: ['x³', 'x³/3 + C', '2x', 'x³/2 + C'], correct: 1, explanation: '∫xⁿ dx = xⁿ⁺¹/(n+1) = x³/3 + C.' },
       { q: 'The derivative of ln(x) is:', options: ['1/x', 'x', 'e^x', '-1/x²'], correct: 0, explanation: 'd/dx(ln x) = 1/x.' },
-      { q: 'The maximum value of f(x) = x³ - 3x on [-2, 2] is:', options: ['2', '4', '0', '8'], correct: 1, explanation: 'f\'(x)=3x²-3=0 → x=±1. f(-1)=-1+3=2, f(2)=8-6=2... f(-2)=-8+6=-2. Max is at boundary: f(2)=2. Actually f(-2)=-2. Max=2.' },
+      { q: 'The maximum value of f(x) = x³ - 3x on [-2, 2] is:', options: ['2', '4', '0', '8'], correct: 0, explanation: 'The critical points are x = -1 and x = 1. Evaluating them and the endpoints gives a maximum value of 2.' },
       { q: 'd/dx(e^(2x)) is:', options: ['e^(2x)', '2e^(2x)', 'e^x', 'x·e^(2x)'], correct: 1, explanation: 'Chain rule: d/dx(e^u) = e^u · du/dx = 2e^(2x).' },
     ],
     difficult: [

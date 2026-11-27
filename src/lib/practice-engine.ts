@@ -10,7 +10,12 @@ export const PRACTICE_TRACKS: { id: PracticeTrack; label: string }[] = [
   { id: 'degree-nonit', label: 'Degree Non-IT' },
   { id: 'business-hr', label: 'HR' },
   { id: 'business-operations', label: 'Operations' },
+  { id: 'business-finance', label: 'Finance' },
+  { id: 'business-product', label: 'Product' },
   { id: 'business-management', label: 'Business Management' },
+  { id: 'diploma', label: 'Diploma' },
+  { id: 'puc-pcmb', label: 'PUC PCMB' },
+  { id: 'puc-pcm', label: 'PUC PCM' },
 ];
 
 export const DAILY_SET_SIZE = 5;

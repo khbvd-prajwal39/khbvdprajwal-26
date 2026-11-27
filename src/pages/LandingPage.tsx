@@ -1,5 +1,5 @@
 import {
-  GraduationCap, BookOpen, Brain, TrendingUp, FileText, Clock,
+  GraduationCap, BookOpen, Brain, FileText, Clock,
   Target, Award, Users, ArrowRight, CheckCircle, Sparkles, Zap, BarChart3,
   Briefcase, Crown, MessageCircle, ChevronRight, LogIn,
 } from 'lucide-react';
@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/auth-context';
 
 export function LandingPage() {
   const { session } = useAuth();
+  const showDegreePath = false;
 
   const handlePathSelect = (pathId: string) => {
     window.localStorage.setItem('khbvd_selected_path', pathId);
@@ -39,7 +40,7 @@ export function LandingPage() {
                 Build your future.
               </h1>
               <p className="text-lg text-teal-50/80 mb-8 max-w-xl leading-relaxed">
-                KHBV.D supports PUC students with CET, NEET, and JEE preparation, and Degree and Diploma students through role-focused learning, mock tests, and assignments.
+                KHBV.D supports PUC students with CET, NEET, and JEE preparation, mock tests, and assignments.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
                 <button
@@ -125,15 +126,14 @@ export function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
             <span className="text-teal-600 font-semibold text-sm uppercase tracking-wider">Start here</span>
-            <h2 className="text-3xl sm:text-4xl font-heading font-bold mt-2 mb-3">Start your PUC or degree journey</h2>
-            <p className="text-slate-600 max-w-2xl mx-auto">Choose CET, NEET or JEE for your 2nd PUC preparation, or a degree path for career-focused learning.</p>
+            <h2 className="text-3xl sm:text-4xl font-heading font-bold mt-2 mb-3">Start your PUC journey</h2>
+            <p className="text-slate-600 max-w-2xl mx-auto">Choose CET, NEET or JEE for your PUC preparation.</p>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid sm:grid-cols-3 gap-4">
             {[
               { id: 'cet', title: 'CET', detail: 'Maths, Physics, Chemistry, Biology', icon: GraduationCap, tone: 'teal' },
               { id: 'neet', title: 'NEET', detail: 'Biology, Chemistry, Physics', icon: BookOpen, tone: 'emerald' },
               { id: 'jee', title: 'JEE', detail: 'Maths, Physics, Chemistry', icon: Brain, tone: 'cyan' },
-              { id: 'degree', title: 'Degree', detail: 'Subjects, careers, and hiring posts', icon: Briefcase, tone: 'amber' },
             ].map((path) => (
               <button
                 key={path.id}
@@ -214,11 +214,11 @@ export function LandingPage() {
           <div className="text-center mb-14">
             <span className="text-teal-600 font-semibold text-sm uppercase tracking-wider">Who is it for?</span>
             <h2 className="text-3xl sm:text-4xl font-heading font-bold mt-2 mb-4">
-              Two paths, one platform
+              PUC learning, one platform
             </h2>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-8">
+          <div className="mx-auto grid max-w-xl grid-cols-1 gap-8">
             {/* PUC Card */}
             <div className="card p-8 hover:shadow-xl transition-all duration-300">
               <div className="flex items-center gap-3 mb-6">
@@ -253,8 +253,7 @@ export function LandingPage() {
               </button>
             </div>
 
-            {/* Degree Card */}
-            <div className="card p-8 hover:shadow-xl transition-all duration-300">
+            {showDegreePath && (<div className="card p-8 hover:shadow-xl transition-all duration-300">
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-14 h-14 rounded-2xl bg-cyan-100 flex items-center justify-center">
                   <Briefcase className="w-7 h-7 text-cyan-600" />
@@ -285,7 +284,8 @@ export function LandingPage() {
               >
                 Start Career Analysis <ArrowRight className="w-4 h-4" />
               </button>
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </section>

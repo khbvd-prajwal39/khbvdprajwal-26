@@ -41,14 +41,16 @@ export function OnboardingPage() {
   const { profile, refreshProfile } = useAuth();
   const { languagesByCategory: sslcLanguages, error: sslcLanguageError } = useSSLCLanguages();
   const savedPath = typeof window !== 'undefined' ? window.localStorage.getItem('khbvd_selected_path') : null;
-  const [userType, setUserType] = useState<'puc' | 'degree' | 'school' | null>(savedPath && ['cet', 'neet', 'jee'].includes(savedPath) ? 'puc' : savedPath === 'degree' ? 'degree' : null);
+  const [userType, setUserType] = useState<'puc' | 'degree' | 'school' | null>('puc');
+  const showSSLCPath = false;
+  const showDegreePath = false;
   const [examStream, setExamStream] = useState<string>(
     profile?.exam_stream ?? (savedPath && ['cet', 'neet', 'jee'].includes(savedPath) ? savedPath : ''),
   );
   const [degreeType, setDegreeType] = useState<string>('');
   const [department, setDepartment] = useState<string>('');
   const [semester, setSemester] = useState(1);
-  const [pucYear, setPucYear] = useState<number | null>(null);
+  const [pucYear, setPucYear] = useState<number | null>(profile?.puc_year??null);
   const [pucGroup, setPucGroup] = useState<PucGroup | null>(
     profile?.puc_group ?? (profile?.exam_stream === 'neet' ? 'pcmb' : profile?.exam_stream === 'jee' ? 'pcm' : null),
   );
@@ -142,8 +144,8 @@ export function OnboardingPage() {
           <h2 className="text-sm font-semibold text-slate-700 uppercase tracking-wider mb-4">
             1. Choose your path
           </h2>
-          <div className="grid sm:grid-cols-3 gap-4">
-            <button
+          <div className="mx-auto grid max-w-sm grid-cols-1 gap-4">
+            {showSSLCPath && <button
               onClick={() => setUserType('school')}
               className={`card p-6 text-left transition-all duration-200 ${userType === 'school' ? 'ring-2 ring-emerald-500 border-emerald-300' : 'hover:border-slate-300'}`}
             >
@@ -152,7 +154,7 @@ export function OnboardingPage() {
               </div>
               <h3 className="font-heading font-bold text-lg mb-1">SSLC Student</h3>
               <p className="text-sm text-slate-500">Class 10 learning and exam preparation</p>
-            </button>
+            </button>}
             <button
               onClick={() => setUserType('puc')}
               className={`card p-6 text-left transition-all duration-200 ${userType === 'puc' ? 'ring-2 ring-teal-500 border-teal-300' : 'hover:border-slate-300'}`}
@@ -164,7 +166,7 @@ export function OnboardingPage() {
               <p className="text-sm text-slate-500">PUC stream learning and entrance preparation</p>
             </button>
 
-            <button
+            {showDegreePath && <button
               onClick={() => setUserType('degree')}
               className={`card p-6 text-left transition-all duration-200 ${userType === 'degree' ? 'ring-2 ring-cyan-500 border-cyan-300' : 'hover:border-slate-300'}`}
             >
@@ -173,7 +175,7 @@ export function OnboardingPage() {
               </div>
               <h3 className="font-heading font-bold text-lg mb-1">Degree Student</h3>
               <p className="text-sm text-slate-500">Career mapping & skill analysis</p>
-            </button>
+            </button>}
           </div>
         </div>
 

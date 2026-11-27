@@ -77,7 +77,7 @@ CREATE INDEX IF NOT EXISTS idx_puc_lessons_student_catalog
 ALTER TABLE public.practice_questions
   ADD COLUMN IF NOT EXISTS puc_year integer,
   ADD COLUMN IF NOT EXISTS puc_group text,
-  ADD COLUMN IF NOT EXISTS lesson_id uuid REFERENCES public.puc_lessons(id) ON DELETE SET NULL;
+  ADD COLUMN IF NOT EXISTS lesson_id uuid REFERENCES public.puc_lessons(id) ON DELETE RESTRICT;
 
 ALTER TABLE public.practice_questions
   DROP CONSTRAINT IF EXISTS practice_questions_track_check,
@@ -103,18 +103,41 @@ CREATE INDEX IF NOT EXISTS idx_practice_questions_puc_lesson
   ON public.practice_questions (puc_year, puc_group, subject, lesson_id)
   WHERE track = 'puc';
 
-DROP POLICY IF EXISTS authenticated_read_practice_questions ON public.practice_questions;
-CREATE POLICY authenticated_read_practice_questions ON public.practice_questions
-  FOR SELECT TO authenticated
-  USING (
-    track <> 'puc'
-    OR EXISTS (
-      SELECT 1 FROM public.profiles
+DROP POLICY IF EXISTS authenticated_read_practice_questions
+ON public.practice_questions;
+
+CREATE POLICY authenticated_read_practice_questions
+ON public.practice_questions
+FOR SELECT TO authenticated
+USING (
+  track <> 'puc'
+
+  OR (
+    EXISTS (
+      SELECT 1
+      FROM public.profiles
       WHERE id = auth.uid()
         AND puc_year = public.practice_questions.puc_year
         AND puc_group = public.practice_questions.puc_group
     )
-    OR EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = auth.uid())
+    AND EXISTS (
+      SELECT 1
+      FROM public.puc_lessons
+      WHERE id = public.practice_questions.lesson_id
+        AND puc_year = public.practice_questions.puc_year
+        AND puc_group = public.practice_questions.puc_group
+        AND subject = public.practice_questions.subject
+        AND curriculum_status = 'included'
+        AND source_url IS NOT NULL
+        AND source_verified_at IS NOT NULL
+    )
+  )
+
+  OR EXISTS (
+    SELECT 1
+    FROM public.admin_users
+    WHERE user_id = auth.uid()
+   )
   );
 
 COMMENT ON COLUMN public.profiles.puc_group IS

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, BookOpen, Briefcase, CheckCircle, Compass, GraduationCap, Heart, Lightbulb, MessageCircle, Mic, MicOff, Send, Target, TrendingUp, Volume2 } from 'lucide-react';
+import { ArrowLeft, BookOpen, CheckCircle, Compass, GraduationCap, Heart, Lightbulb, MessageCircle, Mic, MicOff, Send, Target, TrendingUp, Volume2 } from 'lucide-react';
 import { navigate } from '@/App';
 import { AppHeader } from '@/components/AppHeader';
 
@@ -45,35 +45,6 @@ const quickPrompts = [
   'How to prepare for Infosys?',
   'Motivate me to study',
 ];
-
-const offTopicKeywords = [
-  'geography', 'social science', 'social studies', 'history', 'civics',
-  'political science', 'economics', 'sociology', 'philosophy', 'psychology',
-  'archaeology', 'anthropology', 'linguistics', 'literature', 'english grammar',
-  'essay', 'poem', 'novel', 'story writing', 'music', 'painting', 'art',
-  'cooking', 'recipe', 'travel', 'movie', 'game', 'sport', 'cricket', 'football',
-  'news', 'politics', 'election', 'government policy', 'weather', 'astrology',
-  'horoscope', 'religion', 'spiritual', 'gossip', 'celebrity',
-];
-
-const allowedTopics = [
-  'cet', 'neet', 'jee', 'puc', 'physics', 'chemistry', 'mathematics', 'maths',
-  'biology', 'botany', 'zoology', 'degree', 'coding', 'programming', 'python',
-  'c programming', 'c++', 'java', 'dbms', 'data structures', 'operating system',
-  'web development', 'machine learning', 'statistics', 'exam', 'assignment',
-  'homework', 'study', 'routine', 'plan', 'motivation', 'tough', 'easy',
-  'difficult', 'weightage', 'syllabus', 'subject', 'company', 'job', 'career',
-  'interview', 'resume', 'skill', 'semester', 'department', 'engineering',
-  'mba', 'diploma', 'learn', 'practice', 'test', 'score', 'improve', 'preparation',
-  'time table', 'schedule', 'revision', 'formula', 'diagram', 'topic',
-  'electronics', 'thermodynamics', 'circuit', 'mechanical', 'civil',
-  'electrical', 'computer science', 'information science', 'data science',
-  'cloud', 'cybersecurity', 'software', 'algorithm', 'sql',
-];
-
-function isOffTopic(_message: string): boolean {
-  return false;
-}
 
 function getSubjectWeightage(stream: string): string {
   if (stream === 'cet') {
@@ -398,9 +369,8 @@ export function AssistantPage() {
                 <p className="flex items-start gap-2"><CheckCircle className="w-4 h-4 text-teal-600 mt-0.5 flex-shrink-0" /> Company preparation and interview skills</p>
                 <p className="flex items-start gap-2"><CheckCircle className="w-4 h-4 text-teal-600 mt-0.5 flex-shrink-0" /> Department and semester guidance</p>
               </div>
-              <div className="grid grid-cols-3 gap-2 mt-5">
+              <div className="grid grid-cols-2 gap-2 mt-5">
                 <button onClick={() => navigate('/dashboard')} className="p-3 rounded-xl bg-teal-50 text-teal-700 text-xs font-semibold hover:bg-teal-100"><BookOpen className="w-4 h-4 mx-auto mb-1" />Study</button>
-                <button onClick={() => navigate('/degree')} className="p-3 rounded-xl bg-cyan-50 text-cyan-700 text-xs font-semibold hover:bg-cyan-100"><Briefcase className="w-4 h-4 mx-auto mb-1" />Career</button>
                 <button onClick={() => navigate('/resume')} className="p-3 rounded-xl bg-amber-50 text-amber-700 text-xs font-semibold hover:bg-amber-100"><Target className="w-4 h-4 mx-auto mb-1" />Skills</button>
               </div>
             </section>

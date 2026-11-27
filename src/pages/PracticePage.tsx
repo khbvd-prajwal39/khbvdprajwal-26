@@ -4,6 +4,7 @@ import { navigate } from '@/App';
 import { AppHeader } from '@/components/AppHeader';
 import { MockTest } from '@/components/practice/MockTest';
 import { QuestionLearningSet } from '@/components/practice/QuestionLearningSet';
+import { CoursePracticePage } from '@/pages/CoursePracticePage';
 import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/lib/supabase';
 import {
@@ -43,16 +44,19 @@ function rotateQuestions(pool: PracticeQuestion[], offset: number): PracticeQues
   return [...pool.slice(shift), ...pool.slice(0, shift)];
 }
 
-export function PracticePage({ track, mode: modeParam, subject: subjectParam, topic: topicParam, languageCategory }: PracticePageProps) {
+function LegacyPracticePage({ track, mode: modeParam, subject: subjectParam, topic: topicParam, languageCategory }: PracticePageProps) {
   const { profile } = useAuth();
   const defaultTrack: PracticeTrack = profile?.exam_stream ?? (profile?.user_type === 'degree' ? 'degree' : 'cet');
   const activeTrack: PracticeTrack = isPracticeTrack(track) ? track : defaultTrack;
   const isPucEntranceTrack = activeTrack === 'cet' || activeTrack === 'neet' || activeTrack === 'jee';
   const isBusinessPostgraduateTrack = activeTrack === 'business-hr'
     || activeTrack === 'business-operations'
+    || activeTrack === 'business-finance'
+    || activeTrack === 'business-product'
     || activeTrack === 'business-management';
   const isDegreeTrack = activeTrack === 'degree-it'
     || activeTrack === 'degree-nonit'
+    || activeTrack === 'diploma'
     || isBusinessPostgraduateTrack;
 
   const mode: PracticeMode = isPracticeMode(modeParam) ? modeParam : 'daily';
@@ -642,5 +646,32 @@ export function PracticePage({ track, mode: modeParam, subject: subjectParam, to
         {renderContent()}
       </div>
     </div>
+  );
+}
+
+export function PracticePage(props: PracticePageProps) {
+  const { profile } = useAuth();
+  const defaultTrack: PracticeTrack =
+  profile?.user_type === 'puc'
+    ? profile.puc_group === 'pcmb'
+      ? 'puc-pcmb'
+      : profile.puc_group === 'pcm'
+        ? 'puc-pcm'
+        : 'cet'
+    : profile?.user_type === 'degree'
+      ? 'degree'
+      : profile?.exam_stream ?? 'cet';
+  const activeTrack = isPracticeTrack(props.track) ? props.track : defaultTrack;
+  const managedCourseTrack = /^(business-|degree-|diploma-)/.test(props.track);
+  if (props.track === 'diploma' || managedCourseTrack) {
+    return <CoursePracticePage courseId={props.track} mode={props.mode} subject={props.subject} />;
+  }
+  if (activeTrack === 'sslc') return <LegacyPracticePage {...props} track={activeTrack} />;
+  return (
+    <CoursePracticePage
+      courseId={activeTrack}
+      mode={props.mode}
+      subject={props.subject}
+    />
   );
 }

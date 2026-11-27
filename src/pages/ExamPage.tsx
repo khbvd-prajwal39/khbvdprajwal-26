@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Clock, ChevronLeft, ChevronRight, AlertCircle, CheckCircle, XCircle, ShieldAlert, Medal, Award, Shield, RefreshCw, Eye, EyeOff, Star } from 'lucide-react';
+import { Clock, ChevronLeft, ChevronRight, CheckCircle, XCircle, ShieldAlert, Medal, Award, Shield, RefreshCw, Star } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth-context';
 import { generateExam, generateAssignment, difficultyColors, getScoreTier, tierConfig, type ScoreTier } from '@/lib/question-engine';
@@ -43,6 +43,11 @@ export function ExamPage({ subject, examType }: ExamPageProps) {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const isAssignment = examType === 'assignment';
+
+  const triggerCheatDetection = useCallback(() => {
+    setCheatDetected(true);
+    if (timerRef.current) clearInterval(timerRef.current);
+  }, []);
 
   useEffect(() => {
     const qs = isAssignment ? generateAssignment(subject, 10) : generateExam(subject, TOTAL_QUESTIONS);
@@ -99,12 +104,7 @@ export function ExamPage({ subject, examType }: ExamPageProps) {
       document.removeEventListener('copy', handleCopy);
       document.removeEventListener('keydown', handleKeyCombo);
     };
-  }, [examStarted, examFinished, cheatDetected, violationCount]);
-
-  const triggerCheatDetection = useCallback(() => {
-    setCheatDetected(true);
-    if (timerRef.current) clearInterval(timerRef.current);
-  }, []);
+  }, [examStarted, examFinished, cheatDetected, triggerCheatDetection, violationCount]);
 
   const finishExam = useCallback(async () => {
     if (timerRef.current) clearInterval(timerRef.current);

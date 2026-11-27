@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Briefcase, Building2, ClipboardList, Clock, GraduationCap, Landmark } from 'lucide-react';
 import { AppHeader } from '@/components/AppHeader';
 import { navigate } from '@/App';
 import { useAuth } from '@/lib/auth-context';
+import { supabase } from '@/lib/supabase';
 import { useSSLCLanguages } from '@/lib/use-sslc-languages';
 import { SSLC_FIRST_LANGUAGES } from '@/lib/sslc-content';
 import type { PracticeTrack } from '@/lib/types';
@@ -10,10 +12,126 @@ interface LearningHubPageProps {
   segments: string[];
 }
 
+interface CatalogCourse {
+  id: string;
+  name: string;
+}
+
+function CourseBankCatalog({ profile, courseId }: { profile: ReturnType<typeof useAuth>['profile']; courseId?: string }) {
+  const [courses, setCourses] = useState<CatalogCourse[]>([]);
+  const [subjects, setSubjects] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [subjectsLoading, setSubjectsLoading] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const loadCourses = async () => {
+      setLoading(true);
+      setError('');
+      const { data, error: queryError } = await supabase.from('question_courses').select('id, name').order('name');
+      if (!active) return;
+      if (queryError) {
+        setError(`Course catalog could not be loaded (${queryError.code ?? 'database error'}).`);
+        setCourses([]);
+      } else {
+        const ids = profile?.user_type === 'puc'
+          ? profile.puc_group === 'pcmb' ? ['puc-pcmb'] : profile.puc_group === 'pcm' ? ['puc-pcm'] : []
+          : [];
+        setCourses((data ?? []).filter((course) => ids.includes(course.id)) as CatalogCourse[]);
+      }
+      setLoading(false);
+    };
+    void loadCourses();
+    return () => { active = false; };
+  }, [profile?.degree_type, profile?.puc_group, profile?.user_type]);
+
+  useEffect(() => {
+    let active = true;
+    if (!courseId || !courses.some((course) => course.id === courseId)) {
+      setSubjects([]);
+      setSubjectsLoading(false);
+      return () => { active = false; };
+    }
+    const loadSubjects = async () => {
+      setSubjectsLoading(true);
+      setError('');
+      const { data, error: queryError } = await supabase.from('question_subjects')
+        .select('name').eq('course_id', courseId).order('name');
+      if (!active) return;
+      if (queryError) {
+        setError(`Course subjects could not be loaded (${queryError.code ?? 'database error'}).`);
+        setSubjects([]);
+      } else setSubjects((data ?? []).map((subject) => subject.name));
+      setSubjectsLoading(false);
+    };
+    void loadSubjects();
+    return () => { active = false; };
+  }, [courseId, courses]);
+
+  const selectedCourse = courses.find((course) => course.id === courseId);
+  const label = (course: CatalogCourse) => {
+    if (course.id === 'puc-pcmb' || course.id === 'puc-pcm') {
+      const group = course.id.endsWith('pcmb') ? 'PCMB' : 'PCM';
+      return `PUC Year ${profile?.puc_year ?? '—'} · ${group}`;
+    }
+    return course.name;
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <AppHeader />
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+        <button type="button" onClick={() => navigate(courseId ? '/learn/course-bank' : '/learn')} className="flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800 mb-6">
+          <ArrowLeft className="w-4 h-4" /> Back
+        </button>
+        <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">KHBV.D Learning</p>
+        <h1 className="text-2xl font-heading font-bold text-slate-900 mt-1 mb-6">{selectedCourse ? label(selectedCourse) : 'Your Question Bank Courses'}</h1>
+        {error && <p role="alert" className="mb-5 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
+        {!courseId && loading && <p className="card p-5 text-sm text-slate-600">Loading courses…</p>}
+        {!courseId && !loading && courses.length === 0 && !error && <p className="card p-5 text-sm text-slate-600">No course bank is available for this profile yet. Confirm your course selection or ask an administrator to configure the catalog.</p>}
+        {!courseId && !loading && courses.length > 0 && (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {courses.map((course) => (
+              <button key={course.id} type="button" className="card p-5 text-left hover:border-teal-300" onClick={() => navigate(`/learn/course-bank/${encodeURIComponent(course.id)}`)}>
+                <BookOpen className="w-6 h-6 text-teal-700 mb-3" />
+                <h2 className="font-heading font-bold text-slate-900">{label(course)}</h2>
+                <p className="mt-1 text-sm text-slate-600">View subjects and start learning</p>
+              </button>
+            ))}
+          </div>
+        )}
+        {courseId && subjectsLoading && <p className="card p-5 text-sm text-slate-600">Loading subjects…</p>}
+        {courseId && !subjectsLoading && subjects.length === 0 && !error && <p className="card p-5 text-sm text-slate-600">No subjects are configured for this course yet.</p>}
+        {courseId && !subjectsLoading && subjects.length > 0 && (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {subjects.map((subject) => (
+              <button key={subject} type="button" className="card p-5 text-left hover:border-teal-300" onClick={() => navigate(`/practice/${encodeURIComponent(courseId)}/daily/${encodeURIComponent(subject)}`)}>
+                <BookOpen className="w-6 h-6 text-teal-700 mb-3" />
+                <h2 className="font-heading font-bold text-slate-900">{subject}</h2>
+                <p className="mt-1 text-sm text-slate-600">Learn, assignment, and mock test</p>
+              </button>
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
 const PUC_SUBJECTS: Record<string, string[]> = {
   cet: ['Physics', 'Chemistry', 'Mathematics', 'Biology'],
   neet: ['Physics', 'Chemistry', 'Mathematics', 'Biology'],
   jee: ['Physics', 'Chemistry', 'Mathematics', 'Biology'],
+};
+
+const PUC_GROUP_SUBJECTS: Record<string, string[]> = {
+  pcmb: ['Physics', 'Chemistry', 'Mathematics', 'Biology'],
+  pcm: ['Physics', 'Chemistry', 'Mathematics'],
+};
+const PUC_GROUP_LABELS: Record<string, string> = {
+  pcmb: 'Science · PCMB',
+  pcm: 'Science · PCM',
 };
 
 const IT_SUBJECTS = [
@@ -69,7 +187,9 @@ function StudyCard({ title, description, onClick, icon: Icon = BookOpen }: {
 export function LearningHubPage({ segments }: LearningHubPageProps) {
   const { profile } = useAuth();
   const { languagesByCategory, error: sslcLanguageError } = useSSLCLanguages();
-  const section = segments[0] ?? '';
+  const requestedSection = segments[0] ?? '';
+  const section = requestedSection === 'sslc' || requestedSection === 'degree' ? '' : requestedSection;
+  if (section === 'course-bank') return <CourseBankCatalog profile={profile} courseId={segments[1]} />;
   const second = segments[1] ?? '';
   const third = segments[2] ?? '';
   const backSegments = segments.slice(0, -1);
@@ -82,9 +202,10 @@ export function LearningHubPage({ segments }: LearningHubPageProps) {
 
   if (!section) {
     items = [
-      { id: 'sslc', title: 'SSLC', description: 'School subjects, chapter practice and exam preparation', icon: GraduationCap, onClick: () => navigate('/learn/sslc') },
       { id: 'puc', title: 'PUC', description: 'CET, NEET and JEE preparation', icon: BookOpen, onClick: () => navigate('/learn/puc') },
-      { id: 'degree', title: 'Degree', description: 'Engineering and business postgraduate learning', icon: Briefcase, onClick: () => navigate('/learn/degree') },
+      ...(profile?.user_type === 'puc' ? [
+        { id: 'course-bank', title: 'Course Question Bank', description: 'Select your enrolled PUC course and its managed subjects', icon: ClipboardList, onClick: () => navigate('/learn/course-bank') },
+      ] : []),
     ];
   } else if (section === 'sslc' && segments.length === 1) {
     title = 'Karnataka SSLC Subjects';
@@ -119,10 +240,22 @@ export function LearningHubPage({ segments }: LearningHubPageProps) {
       onClick: () => navigate(`/subject/${languageGroup.id}/${encodeURIComponent(language)}`),
     }));
   } else if (section === 'puc' && segments.length === 1) {
-    title = 'PUC Examinations';
-    items = Object.entries(PUC_LABELS).map(([id, label]) => ({
-      id, title: `${label} · PCMB`, description: `Physics, Chemistry, Mathematics and Biology`, icon: GraduationCap,
-      onClick: () => navigate(`/learn/puc/${id}`),
+    title = 'PUC Courses and Entrance Exams';
+    items = [
+      ...Object.entries(PUC_GROUP_LABELS).map(([id, label]) => ({
+        id: `group-${id}`, title: label, description: `${PUC_GROUP_SUBJECTS[id].join(', ')}`, icon: BookOpen,
+        onClick: () => navigate(`/learn/puc/${id}`),
+      })),
+      ...Object.entries(PUC_LABELS).map(([id, label]) => ({
+        id: `exam-${id}`, title: `${label} Entrance Practice`, description: 'Physics, Chemistry, Mathematics and Biology', icon: GraduationCap,
+        onClick: () => navigate(`/learn/puc/${id}`),
+      })),
+    ];
+  } else if (section === 'puc' && segments.length === 2 && PUC_GROUP_SUBJECTS[second]) {
+    title = `${PUC_GROUP_LABELS[second]} · Subjects`;
+    items = PUC_GROUP_SUBJECTS[second].map((subject) => ({
+      id: subject, title: subject, description: `Learn, assignment, and mock test for ${subject}`, icon: BookOpen,
+      onClick: () => navigate(`/learn/puc/${second}/${encodeURIComponent(subject)}`),
     }));
   } else if (section === 'puc' && segments.length === 2 && PUC_SUBJECTS[second]) {
     title = `${PUC_LABELS[second]} · PCMB Subjects`;
@@ -172,6 +305,10 @@ export function LearningHubPage({ segments }: LearningHubPageProps) {
     selectedTrack = second as PracticeTrack;
     selectedSubject = third;
     title = `${second.toUpperCase()} · PCMB · ${third}`;
+  } else if (section === 'puc' && segments.length === 3 && PUC_GROUP_SUBJECTS[second]?.includes(third)) {
+    selectedTrack = `puc-${second}` as PracticeTrack;
+    selectedSubject = third;
+    title = `${PUC_GROUP_LABELS[second]} · ${third}`;
   } else if (section === 'degree' && second === 'engineering' && segments.length === 4) {
     selectedTrack = third === 'it' ? 'degree-it' : 'degree-nonit';
     selectedSubject = segments[3];

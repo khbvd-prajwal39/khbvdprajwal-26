@@ -39,13 +39,23 @@ ALTER TABLE public.exam_attempts
   ADD COLUMN IF NOT EXISTS incorrect_answers integer,
   ADD COLUMN IF NOT EXISTS unanswered_count integer;
 
-CREATE TABLE IF NOT EXISTS public.learning_progress (
+ALTER TABLE public.exam_attempts
+  ADD CONSTRAINT exam_attempts_duration_nonnegative
+    CHECK (duration_seconds IS NULL OR duration_seconds >= 0),
+  ADD CONSTRAINT exam_attempts_answered_nonnegative
+    CHECK (answered_count IS NULL OR answered_count >= 0),
+  ADD CONSTRAINT exam_attempts_incorrect_nonnegative
+    CHECK (incorrect_answers IS NULL OR incorrect_answers >= 0),
+  ADD CONSTRAINT exam_attempts_unanswered_nonnegative
+    CHECK (unanswered_count IS NULL OR unanswered_count >= 0);
+    CREATE TABLE IF NOT EXISTS public.learning_progress (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
   track text NOT NULL,
   subject text NOT NULL,
   completed_sets integer NOT NULL DEFAULT 0 CHECK (completed_sets >= 0),
-  seen_question_ids jsonb NOT NULL DEFAULT '[]'::jsonb,
+  seen_question_ids jsonb NOT NULL DEFAULT '[]'::jsonb
+    CHECK (jsonb_typeof(seen_question_ids) = 'array'),
   last_practiced_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (user_id, track, subject)
 );
@@ -66,11 +76,10 @@ DROP POLICY IF EXISTS learning_progress_delete_own ON public.learning_progress;
 CREATE POLICY learning_progress_delete_own ON public.learning_progress
   FOR DELETE TO authenticated USING (auth.uid() = user_id);
 
-CREATE TABLE IF NOT EXISTS public.admin_users (
+ CREATE TABLE IF NOT EXISTS public.admin_users (
   user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   created_at timestamptz NOT NULL DEFAULT now()
-);
-
+ );
 ALTER TABLE public.admin_users ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.admin_users FROM anon, authenticated;
 GRANT SELECT ON public.admin_users TO authenticated;

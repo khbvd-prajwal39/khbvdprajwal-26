@@ -10,6 +10,8 @@ export interface Profile {
   id: string;
   full_name: string;
   username: string | null;
+  email_address: string | null;
+  mobile_number: string | null;
   gender: string;
   age: number;
   district: string;
@@ -29,6 +31,8 @@ export interface Profile {
   third_language: string | null;
   is_premium: boolean;
   subscription_tier: SubscriptionTier;
+  terms_accepted: boolean;
+  terms_accepted_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -106,7 +110,12 @@ export type PracticeTrack =
   | 'degree-nonit'
   | 'business-hr'
   | 'business-operations'
-  | 'business-management';
+  | 'business-finance'
+  | 'business-product'
+  | 'business-management'
+  | 'diploma'
+  | 'puc-pcmb'
+  | 'puc-pcm';
 
 export interface PracticeQuestion {
   id: string;
@@ -128,6 +137,40 @@ export interface PracticeQuestion {
   source_url: string | null;
   source_verified_at: string | null;
   research_reference?: string | null;
+}
+
+export type CourseQuestionDifficulty = 'easy' | 'medium' | 'difficult';
+
+interface CourseQuestionPromptBase {
+  id: string;
+  question_number: number;
+  course: string;
+  subject: string;
+  topic: string;
+  question_text: string;
+  difficulty: CourseQuestionDifficulty;
+  marks: number;
+  language: string;
+}
+
+export interface WrittenQuestionPrompt extends CourseQuestionPromptBase {
+  question_type: 'written';
+}
+
+export interface MockQuestionPrompt extends CourseQuestionPromptBase {
+  question_type: 'mcq';
+  options: [string, string, string, string];
+}
+
+export type CourseQuestionPrompt = WrittenQuestionPrompt | MockQuestionPrompt;
+
+export interface CourseQuestionReview extends CourseQuestionPromptBase {
+  question_type: 'mcq';
+  options: [string, string, string, string];
+  correct_option: number;
+  selected_option: number | null;
+  answer_explanation: string | null;
+  is_correct: boolean;
 }
 
 export interface AppSession {

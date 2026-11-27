@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { GraduationCap, BookOpen, Brain, TrendingUp, Clock, Award, ArrowRight, BarChart3, FileText, Briefcase, Target, Flame, CheckCircle, BellRing, X, WifiOff } from 'lucide-react';
+import { GraduationCap, BookOpen, Brain, TrendingUp, Clock, Award, ArrowRight, BarChart3, FileText, Briefcase, Target, Flame, CheckCircle, BellRing, X, WifiOff, LifeBuoy } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/lib/supabase';
 import { navigate } from '@/App';
@@ -185,6 +185,8 @@ export function DashboardPage() {
 
   const isPUC = profile.user_type === 'puc';
   const isSchool = profile.user_type === 'school';
+  const showSSLCProgram = false;
+  const showDegreeProgram = false;
   const allowedPucExams = profile.puc_group === 'pcmb'
     ? ['cet', 'neet']
     : profile.puc_group === 'pcm'
@@ -315,7 +317,7 @@ export function DashboardPage() {
           </div>
         </section>
 
-        {isSchool && (
+        {isSchool && showSSLCProgram && (
           <section aria-labelledby="sslc-progress-heading" className="mb-8">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
               <div>
@@ -366,11 +368,9 @@ export function DashboardPage() {
           </div>
           <div className="grid sm:grid-cols-3 gap-4">
             {[
-              { id: 'sslc', title: 'SSLC', detail: 'School subjects and exam preparation' },
               { id: 'puc', title: 'PUC', detail: 'CET, NEET and JEE subject practice' },
-              { id: 'degree', title: 'Degree', detail: 'Engineering and management learning' },
             ].map((path) => (
-              <button key={path.id} type="button" onClick={() => navigate(`/learn/${path.id}`)} className="card p-5 text-left hover:border-teal-300 hover:shadow-md transition-all">
+              <button key={path.id} type="button" onClick={() => navigate(`/learn/${path.id}`)} className="card p-5 text-left hover:border-teal-300 hover:shadow-md transition-all sm:col-start-2">
                 <div className="flex items-center justify-between gap-3">
                   <h3 className="font-heading font-bold text-base">{path.title}</h3>
                   <ArrowRight className="w-4 h-4 text-slate-400" />
@@ -403,7 +403,7 @@ export function DashboardPage() {
           {/* Main content area */}
           <div className="lg:col-span-2 space-y-6">
             {/* PUC: Subject grid */}
-            {isSchool && (
+            {isSchool && showSSLCProgram && (
               <div>
                 <h2 className="font-heading font-bold text-lg mb-4">Your Subjects</h2>
                 <div className="grid sm:grid-cols-2 gap-4">
@@ -436,9 +436,19 @@ export function DashboardPage() {
                     ? `${profile.puc_group.toUpperCase()}${profile.puc_year ? ` · ${profile.puc_year === 1 ? '1st' : '2nd'} PUC` : ''}`
                     : 'PUC Learning'}
                 </h2>
-                {availablePucExams.length > 0 ? (
-                  <div className="grid sm:grid-cols-3 gap-4">
-                    {availablePucExams.map((exam) => (
+                <div className="grid sm:grid-cols-3 gap-4">
+                  <button
+                    type="button"
+                    onClick={() => navigate(profile.puc_group ? `/learn/puc/${profile.puc_group}` : '/learn/puc')}
+                    className="card p-5 text-left hover:shadow-lg hover:border-teal-200 transition-all duration-200 group"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-teal-50 flex items-center justify-center mb-3 group-hover:bg-teal-100 transition-colors">
+                      <BookOpen className="w-5 h-5 text-teal-600" />
+                    </div>
+                    <h3 className="font-heading font-bold text-base mb-1">{profile.puc_group ? 'PUC Subjects' : 'Explore PUC Courses'}</h3>
+                    <p className="text-sm text-slate-500">Learn, assignments, and mock tests</p>
+                  </button>
+                  {availablePucExams.map((exam) => (
                       <button
                         key={exam.id}
                         onClick={() => navigate(`/practice/${exam.id}`)}
@@ -450,17 +460,12 @@ export function DashboardPage() {
                         <h3 className="font-heading font-bold text-base mb-1">{exam.name}</h3>
                         <p className="text-sm text-slate-500">{exam.detail}</p>
                       </button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="card p-5 text-sm text-slate-600">
-                    Entrance-exam practice is not selected for this PUC group. Verified course lessons will appear after the PUC syllabus catalog is populated.
-                  </p>
-                )}
+                  ))}
+                </div>
               </div>
             )}
 
-            {!isPUC && !isSchool && (
+            {!isPUC && !isSchool && showDegreeProgram && (
               <div>
                 <h2 className="font-heading font-bold text-lg mb-4">Choose Your Degree</h2>
                 <div className="grid sm:grid-cols-3 gap-4 mb-8">
@@ -505,7 +510,7 @@ export function DashboardPage() {
             )}
 
             {/* Degree: Quick actions */}
-            {!isPUC && !isSchool && (
+            {!isPUC && !isSchool && showDegreeProgram && (
               <div>
                 <h2 className="font-heading font-bold text-lg mb-4">Your Career Hub</h2>
                 <div className="grid sm:grid-cols-2 gap-4">
@@ -543,7 +548,7 @@ export function DashboardPage() {
               </div>
             )}
 
-            {!isPUC && !isSchool && profile.degree_type === 'BE' && departmentSubjects.length > 0 && (
+            {!isPUC && !isSchool && showDegreeProgram && profile.degree_type === 'BE' && departmentSubjects.length > 0 && (
               <div>
                 <div className="flex items-end justify-between mb-4">
                   <div>
@@ -674,8 +679,17 @@ export function DashboardPage() {
               </div>
             )}
 
+            <div className="card p-5">
+              <div className="flex items-center gap-2 mb-2">
+                <LifeBuoy className="w-5 h-5 text-emerald-700" />
+                <h3 className="font-heading font-bold text-slate-900">Customer Support</h3>
+              </div>
+              <p className="text-sm text-slate-600 mb-4">Send a request or follow up on an existing conversation.</p>
+              <button type="button" onClick={() => navigate('/support')} className="btn-secondary w-full">Contact Support</button>
+            </div>
+
             {/* Quick exam button */}
-            {isSchool && subjects.length > 0 && (
+            {isSchool && showSSLCProgram && subjects.length > 0 && (
               <div className="card p-5">
                 <div className="flex items-center gap-2 mb-2">
                   <TrendingUp className="w-5 h-5 text-teal-600" />

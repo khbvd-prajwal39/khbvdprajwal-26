@@ -75,8 +75,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
       if (requestId !== profileRequest.current) return;
       if (error) {
+         console.error('Student profile loading failed:', error);
         setProfile(null);
-        setProfileError('Your account details could not be loaded. Check your connection and retry.');
+        setProfileError('Your account details could not be loaded. Please retry.');
       } else if (!data) {
         setProfile(null);
         setProfileError('Your student profile could not be found. Please retry or contact support.');
@@ -97,21 +98,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     else {
       setProfileError(null);
       setLoading(true);
-      const { data, error } = await supabase.auth.getSession();
-      if (error) {
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (error) {
+          setProfileError('Your sign-in session could not be checked. Please sign in again.');
+          setLoading(false);
+        } else if (data.session) {
+          setSession(data.session);
+          await loadProfile(data.session.user.id);
+        } else {
+          setLoading(false);
+        }
+      } catch {
         setProfileError('Your sign-in session could not be checked. Please sign in again.');
-        setLoading(false);
-      } else if (data.session) {
-        setSession(data.session);
-        await loadProfile(data.session.user.id);
-      } else {
         setLoading(false);
       }
     }
   }
 
   async function signOut() {
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      console.error('Sign-out failed:', error);
+      throw new Error('You could not be signed out. Check your connection and try again.');
+    }
     setProfile(null);
     setProfileError(null);
   }

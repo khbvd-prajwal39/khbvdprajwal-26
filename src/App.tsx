@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState, useEffect } from 'react';
 import { useAuth } from '@/lib/auth-context';
+import { supabase } from '@/lib/supabase';
 
 const LandingPage = lazy(() => import('@/pages/LandingPage').then((module) => ({ default: module.LandingPage })));
 const AuthPage = lazy(() => import('@/pages/AuthPage').then((module) => ({ default: module.AuthPage })));
@@ -19,6 +20,10 @@ const LearningHubPage = lazy(() => import('@/pages/LearningHubPage').then((modul
 const ScoreDashboardPage = lazy(() => import('@/pages/ScoreDashboardPage').then((module) => ({ default: module.ScoreDashboardPage })));
 const CompanyCatalogPage = lazy(() => import('@/pages/CompanyCatalogPage').then((module) => ({ default: module.CompanyCatalogPage })));
 const AdminPage = lazy(() => import('@/pages/AdminPage').then((module) => ({ default: module.AdminPage })));
+const AdminLoginPage = lazy(() => import('@/pages/AdminLoginPage').then((module) => ({ default: module.AdminLoginPage })));
+const SupportPage = lazy(() => import('@/pages/SupportPage').then((module) => ({ default: module.SupportPage })));
+const RefundPolicyPage = lazy(() => import('@/pages/RefundPolicyPage').then((module) => ({ default: module.RefundPolicyPage })));
+const NotificationsPage = lazy(() => import('@/pages/NotificationsPage').then((module) => ({ default: module.NotificationsPage })));
 
 type Route =
   | { name: 'landing' }
@@ -38,7 +43,11 @@ type Route =
   | { name: 'learning'; segments: string[] }
   | { name: 'scores'; track: string }
   | { name: 'companies' }
-  | { name: 'admin' };
+  | { name: 'support' }
+  | { name: 'refund' }
+  | { name: 'notifications' }
+  | { name: 'adminLogin' }
+  | { name: 'adminDashboard' };
 
 function parseHash(): Route {
   const hash = window.location.hash.slice(1) || '/';
@@ -86,7 +95,11 @@ function parseHash(): Route {
   if (parts[0] === 'learn') return { name: 'learning', segments: parts.slice(1).map(decodeURIComponent) };
   if (parts[0] === 'scores') return { name: 'scores', track: parts[1] ? decodeURIComponent(parts[1]) : '' };
   if (parts[0] === 'companies') return { name: 'companies' };
-  if (parts[0] === 'admin') return { name: 'admin' };
+  if (parts[0] === 'support') return { name: 'support' };
+  if (parts[0] === 'refund') return { name: 'refund' };
+  if (parts[0] === 'notifications') return { name: 'notifications' };
+  if (parts[0] === 'admin' && parts[1] === 'login') return { name: 'adminLogin' };
+  if (parts[0] === 'admin') return { name: 'adminDashboard' };
   return { name: 'landing' };
 }
 
@@ -105,6 +118,33 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+ useEffect(() => {
+  if (!session) return;
+
+  const heartbeat = async () => {
+    const { error } = await supabase
+      .from('platform_presence')
+      .upsert(
+        {
+          user_id: session.user.id,
+          last_seen_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id' }
+      );
+
+    if (error) {
+      console.error('Platform presence error:', error.message);
+    }
+  };
+
+  void heartbeat();
+
+  const interval = window.setInterval(() => {
+    void heartbeat();
+  }, 60000);
+
+  return () => window.clearInterval(interval);
+   }, [session]);
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
@@ -116,7 +156,7 @@ export function App() {
     );
   }
 
-  if (session && profileError) {
+  if (session && profileError && route.name !== 'adminLogin' && route.name !== 'adminDashboard') {
     return (
       <main className="min-h-screen bg-slate-50 px-4 py-16">
         <section role="alert" className="card mx-auto max-w-lg p-6 text-center">
@@ -124,7 +164,7 @@ export function App() {
           <p className="mt-2 text-sm text-slate-600">{profileError}</p>
           <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
             <button type="button" onClick={() => void refreshProfile()} className="btn-primary">Retry</button>
-            <button type="button" onClick={() => void signOut()} className="btn-secondary">Sign out</button>
+            <button type="button" onClick={() => void signOut().catch(() => undefined)} className="btn-secondary">Sign out</button>
           </div>
         </section>
       </main>
@@ -134,8 +174,13 @@ export function App() {
   // Route guards
   const isAuthed = !!session;
   const needsOnboarding = isAuthed && !!profile && !profile.user_type;
+  const isAdminRoute = route.name === 'adminLogin' || route.name === 'adminDashboard';
 
-  if (!isAuthed && route.name !== 'auth') {
+  if (!isAuthed && route.name === 'adminDashboard') {
+    navigate('/admin/login');
+    return null;
+  }
+  if (!isAuthed && route.name !== 'auth' && route.name !== 'adminLogin') {
     navigate('/auth/login');
     return null;
   }
@@ -143,7 +188,7 @@ export function App() {
     navigate(needsOnboarding ? '/onboarding' : '/dashboard');
     return null;
   }
-  if (needsOnboarding && route.name !== 'onboarding' && route.name !== 'auth' && route.name !== 'pricing') {
+  if (needsOnboarding && !isAdminRoute && route.name !== 'onboarding' && route.name !== 'auth' && route.name !== 'pricing') {
     navigate('/onboarding');
     return null;
   }
@@ -169,7 +214,11 @@ export function App() {
           {route.name === 'learning' && <LearningHubPage segments={route.segments} />}
           {route.name === 'scores' && <ScoreDashboardPage track={route.track} />}
           {route.name === 'companies' && <CompanyCatalogPage />}
-          {route.name === 'admin' && <AdminPage />}
+          {route.name === 'support' && <SupportPage />}
+          {route.name === 'refund' && <RefundPolicyPage />}
+          {route.name === 'notifications' && <NotificationsPage />}
+          {route.name === 'adminLogin' && <AdminLoginPage />}
+          {route.name === 'adminDashboard' && <AdminPage />}
         </Suspense>
       );
   }

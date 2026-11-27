@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Briefcase, Building2, TrendingUp, Award, ArrowRight, CheckCircle, Code2, Cpu, HardHat, Wrench, Landmark, IndianRupee, Clock, ChevronDown, BookOpen, Camera, FileQuestion } from 'lucide-react';
+import { ArrowLeft, Briefcase, Building2, TrendingUp, ArrowRight, CheckCircle, Code2, Cpu, HardHat, Wrench, Landmark, IndianRupee, Clock, ChevronDown, BookOpen, Camera, FileQuestion } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { navigate } from '@/App';
 import { AppHeader } from '@/components/AppHeader';

@@ -1,0 +1,5 @@
+[functions.admin-auth]
+verify_jwt = false
+
+[functions.question-bank]
+verify_jwt = true

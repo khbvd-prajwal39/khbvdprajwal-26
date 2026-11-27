@@ -222,7 +222,10 @@ export function usePracticeQuestions(track: PracticeTrack, filter?: PracticeQues
             || track === 'degree-nonit'
             || track === 'business-hr'
             || track === 'business-operations'
+            || track === 'business-finance'
+            || track === 'business-product'
             || track === 'business-management'
+            || track === 'diploma'
           )
         ) {
           const localQuestions = getGeneratedQuestions(track, [filter.subject], []);
@@ -302,7 +305,7 @@ export function usePracticeQuestions(track: PracticeTrack, filter?: PracticeQues
   }, [hasMore, loadPage]);
 
   useEffect(() => {
-    const shouldLoadAllPages = ['cet', 'neet', 'jee', 'degree-it', 'degree-nonit', 'business-hr', 'business-operations', 'business-management'].includes(track);
+    const shouldLoadAllPages = ['cet', 'neet', 'jee', 'degree-it', 'degree-nonit', 'business-hr', 'business-operations', 'business-finance', 'business-product', 'business-management', 'diploma'].includes(track);
     if (!filter?.subject || !shouldLoadAllPages || !hasMore || loading || loadingMore) return;
     void loadMore();
   }, [filter?.subject, hasMore, loadMore, loading, loadingMore, track]);

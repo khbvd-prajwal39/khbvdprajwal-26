@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { ArrowLeft, Clock, CheckCircle, ArrowRight, Calendar } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/lib/supabase';
@@ -20,16 +20,15 @@ export function HomeworkPage({ subject }: HomeworkPageProps) {
   const [showResults, setShowResults] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (!profile) return;
-    loadHomework();
-  }, [profile]);
-
-  async function loadHomework() {
+  const loadHomework = useCallback(async () => {
+    if (!profile) {
+      setLoading(false);
+      return;
+    }
     const { data } = await supabase
       .from('homework_tracking')
       .select('*')
-      .eq('user_id', profile!.id)
+      .eq('user_id', profile.id)
       .eq('subject', subject)
       .order('assigned_date', { ascending: false })
       .limit(10);
@@ -39,8 +38,10 @@ export function HomeworkPage({ subject }: HomeworkPageProps) {
 
     // Determine current day in cycle
     const today = hwData.find((h) => h.assigned_date === new Date().toISOString().slice(0, 10));
+    let selectedDay: number;
     if (today) {
-      setCurrentDay(today.cycle_day);
+      selectedDay = today.cycle_day;
+      setCurrentDay(selectedDay);
       if (today.status === 'completed') {
         setShowResults(true);
       }
@@ -49,16 +50,19 @@ export function HomeworkPage({ subject }: HomeworkPageProps) {
       const completedDays = hwData.filter((h) => h.status === 'completed').map((h) => h.cycle_day);
       const lastCompleted = completedDays.sort((a, b) => b - a)[0];
       const nextDay = lastCompleted ? (lastCompleted % 4) + 1 : 1;
-      setCurrentDay(nextDay);
+      selectedDay = nextDay;
+      setCurrentDay(selectedDay);
     }
 
-    const targetCount = homeworkPattern[currentDay - 1]?.questions || 1;
-    setQuestions(generateHomework(subject, currentDay));
+    setQuestions(generateHomework(subject, selectedDay));
     setLoading(false);
-  }
+  }, [profile, subject]);
+
+  useEffect(() => {
+    void loadHomework();
+  }, [loadHomework]);
 
   function startHomework() {
-    const targetCount = homeworkPattern[currentDay - 1]?.questions || 1;
     setQuestions(generateHomework(subject, currentDay));
     setAnswers({});
     setShowResults(false);

@@ -1,6 +1,9 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, BookOpen, Building2, ClipboardList, Users } from 'lucide-react';
 import { AppHeader } from '@/components/AppHeader';
+import { CourseQuestionBankAdmin } from '@/components/practice/CourseQuestionBankAdmin';
+import { AdminOperationsPanel } from '@/components/admin/AdminOperationsPanel';
+import { QuestionUploadPanel } from '@/components/admin/QuestionUploadPanel';
 import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/lib/supabase';
 import { SSLC_CORE_SUBJECTS } from '@/lib/sslc-content';
@@ -13,7 +16,7 @@ const TRACKS: { id: PracticeTrack; label: string }[] = [
   { id: 'business-management', label: 'Business · Management' },
 ];
 
-type Tab = 'questions' | 'catalog' | 'companies' | 'students';
+type Tab = 'questions' | 'courseBank' | 'questionUpload' | 'members' | 'support' | 'monitoring' | 'update' | 'catalog' | 'companies' | 'students';
 interface CatalogRow { track: string; subject: string; topic: string; active: boolean }
 interface CompanyRow { id: string; name: string; introduction: string; careers_url: string }
 interface StudentRow {
@@ -30,6 +33,7 @@ const STUDENT_PAGE_SIZE = 50;
 export function AdminPage() {
   const { session } = useAuth();
   const [authorized, setAuthorized] = useState<boolean | null>(null);
+  const [adminRole, setAdminRole] = useState<'platform' | 'question-bank' | 'platform-question-bank' | null>(null);
   const [tab, setTab] = useState<Tab>('questions');
   const [studentPage, setStudentPage] = useState(0);
   const contentRequest = useRef(0);
@@ -46,6 +50,7 @@ export function AdminPage() {
   const loadContent = useCallback(async (requestedTab: Tab = tab, requestedStudentPage = studentPage) => {
     const requestId = ++contentRequest.current;
     setError('');
+    if (['courseBank', 'questionUpload', 'members', 'support', 'monitoring', 'update'].includes(requestedTab)) return;
     try {
       if (requestedTab === 'questions') {
         const { data, error: queryError } = await supabase.from('practice_questions')
@@ -93,30 +98,46 @@ export function AdminPage() {
     }
   }, [studentPage, tab]);
 
-  useEffect(() => {
-    if (!session) return;
-    let active = true;
-    const verifyAdmin = async () => {
-      try {
-        const { data, error: roleError } = await supabase.from('admin_users')
-          .select('user_id').eq('user_id', session.user.id).maybeSingle();
-        if (!active) return;
-        if (roleError) {
-          setError('Admin access could not be verified. Apply the admin migration and provision an administrator.');
-          setAuthorized(false);
-          return;
-        }
-        setAuthorized(!!data);
-      } catch {
-        if (!active) return;
-        setError('Admin access could not be verified. Check your connection and retry.');
-        setAuthorized(false);
-      }
-    };
-    void verifyAdmin();
-    return () => { active = false; };
-  }, [session]);
 
+    useEffect(() => {
+  if (!session) {
+    setAuthorized(false);
+    setAdminRole(null);
+    return;
+  }
+
+  let active = true;
+
+  const verifyAdmin = async () => {
+    try {
+      const { data: isPlatformAdmin, error: roleError } =
+        await supabase.rpc('is_platform_admin');
+
+      if (!active) return;
+
+      if (roleError || isPlatformAdmin !== true) {
+        setAdminRole(null);
+        setAuthorized(false);
+        setError('Administrator access required.');
+        return;
+      }
+
+      setAdminRole('platform');
+      setAuthorized(true);
+    } catch {
+      if (!active) return;
+      setAdminRole(null);
+      setAuthorized(false);
+      setError('Admin access could not be verified. Check your connection and retry.');
+    }
+  };
+
+  void verifyAdmin();
+
+  return () => {
+    active = false;
+  };
+    }, [session]);
   useEffect(() => {
     if (!authorized) return;
     void loadContent(tab, studentPage);
@@ -221,16 +242,34 @@ export function AdminPage() {
   if (authorized === null) return <LoadingAdmin />;
   if (!authorized) return <div className="min-h-screen bg-slate-50"><AppHeader /><main className="max-w-xl mx-auto px-4 py-16"><div role="alert" className="card p-6"><h1 className="font-heading font-bold text-xl text-slate-900">Admin access required</h1><p className="text-sm text-slate-600 mt-2">This account is not authorized to manage learning content.</p></div></main></div>;
 
-  const tabs: { id: Tab; label: string; icon: typeof BookOpen }[] = [
+  const platformTabs: { id: Tab; label: string; icon: typeof BookOpen }[] = [
     { id: 'questions', label: 'Questions', icon: BookOpen }, { id: 'catalog', label: 'Subjects', icon: ClipboardList },
+    { id: 'members', label: 'Members', icon: Users },
+    { id: 'support', label: 'Support', icon: ClipboardList },
+    { id: 'monitoring', label: 'Monitoring', icon: Building2 },
+    { id: 'update', label: 'Platform Update', icon: AlertCircle },
     { id: 'companies', label: 'Companies', icon: Building2 }, { id: 'students', label: 'Student stats', icon: Users },
   ];
+  const questionBankTabs: { id: Tab; label: string; icon: typeof BookOpen }[] = [
+      { id: 'courseBank', label: 'Course Bank', icon: BookOpen },
+      { id: 'questionUpload', label: 'Question Upload', icon: ClipboardList },
+    ];
+  const tabs: { id: Tab; label: string; icon: typeof BookOpen }[] = adminRole === 'platform'
+    ? platformTabs
+    : adminRole === 'platform-question-bank'
+      ? [...platformTabs, ...questionBankTabs]
+      : questionBankTabs;
   return (
     <div className="min-h-screen bg-slate-50"><AppHeader /><main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-      <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">Content administration</p><h1 className="text-2xl font-heading font-bold text-slate-900 mt-1 mb-6">KHBV.D Admin</h1>
+      <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">Content administration</p><h1 className="text-2xl font-heading font-bold text-slate-900 mt-1 mb-6">{adminRole === 'platform' ? 'KHBV.D Admin' : 'Question Bank Admin'}</h1>
       {error && <div role="alert" className="mb-4 p-3 bg-rose-50 border border-rose-200 text-sm text-rose-800 rounded-lg flex gap-2"><AlertCircle className="w-4 h-4 shrink-0" />{error}</div>}
       {notice && <p role="status" className="mb-4 text-sm text-emerald-800">{notice}</p>}
       <div className="flex flex-wrap gap-2 mb-6">{tabs.map((item) => <button key={item.id} type="button" onClick={() => selectTab(item.id)} className={`px-3 py-2 rounded-lg text-sm font-semibold inline-flex items-center gap-2 ${tab === item.id ? 'bg-teal-800 text-white' : 'bg-white border border-slate-200 text-slate-700'}`}><item.icon className="w-4 h-4" />{item.label}</button>)}</div>
+
+      {tab === 'courseBank' && <CourseQuestionBankAdmin />}
+      {tab === 'questionUpload' && <QuestionUploadPanel onImported={() => selectTab('courseBank')} />}
+      {(['members', 'support', 'monitoring', 'update'] as const).includes(tab as 'members' | 'support' | 'monitoring' | 'update')
+        && <AdminOperationsPanel section={tab as 'members' | 'support' | 'monitoring' | 'update'} />}
 
       {tab === 'questions' && <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-5">
         <form onSubmit={addQuestion} className="card p-5 space-y-3">

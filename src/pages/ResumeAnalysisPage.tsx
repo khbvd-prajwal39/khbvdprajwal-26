@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Upload, FileText, Brain, CheckCircle, XCircle, TrendingUp, Target, Award, ArrowRight, Loader2 } from 'lucide-react';
+import { ArrowLeft, Upload, Brain, CheckCircle, XCircle, Target, ArrowRight, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/lib/supabase';
 import { analyzeResume, type GapAnalysisResult } from '@/lib/gbsi-engine';
@@ -13,6 +13,7 @@ export function ResumeAnalysisPage() {
   const [analysis, setAnalysis] = useState<GapAnalysisResult | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [savedAnalysisId, setSavedAnalysisId] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState('');
 
   if (!profile) return null;
   const degreeName = degreeTypes.find((d) => d.id === profile.degree_type)?.name || 'Your Degree';
@@ -28,7 +29,7 @@ export function ResumeAnalysisPage() {
     setAnalysis(result);
 
     // Save to database
-    const { data } = await supabase.from('resume_analyses').insert({
+    const { data, error } = await supabase.from('resume_analyses').insert({
       user_id: profile.id,
       degree_type: profile.degree_type,
       target_role: result.targetRole,
@@ -39,6 +40,7 @@ export function ResumeAnalysisPage() {
     }).select('id').single();
 
     if (data) setSavedAnalysisId(data.id);
+    else setSaveError(error?.message ?? 'The analysis could not be saved.');
     setAnalyzing(false);
   };
 
@@ -71,7 +73,7 @@ export function ResumeAnalysisPage() {
             </div>
             <div>
               <h1 className="text-2xl font-heading font-bold">GBSI Resume Analysis</h1>
-              <p className="text-teal-100/80 text-sm mt-0.5">Upload your resume for AI-powered skill gap assessment</p>
+              <p className="text-teal-100/80 text-sm mt-0.5">{degreeName} · Upload your resume for skill-gap assessment</p>
             </div>
           </div>
         </div>
@@ -133,6 +135,9 @@ export function ResumeAnalysisPage() {
               <h2 className="text-xl font-heading font-bold mb-1">Skill Match Score</h2>
               <p className="text-slate-500 text-sm mb-4">
                 Target role: <span className="font-semibold text-slate-700">{analysis.targetRole}</span>
+              </p>
+              <p role={saveError ? 'alert' : 'status'} className={`text-xs mb-3 ${saveError ? 'text-rose-700' : 'text-slate-500'}`}>
+                {saveError || (savedAnalysisId ? 'Analysis saved to your account.' : 'Analysis is available for this session.')}
               </p>
               <div className="flex flex-wrap gap-2 justify-center">
                 {analysis.matchedCompanies.map((c) => (
