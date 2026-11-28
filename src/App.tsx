@@ -188,11 +188,21 @@ export function App() {
     navigate(needsOnboarding ? '/onboarding' : '/dashboard');
     return null;
   }
-  if (needsOnboarding && !isAdminRoute && route.name !== 'onboarding' && route.name !== 'auth' && route.name !== 'pricing') {
-    navigate('/onboarding');
-    return null;
-  }
-
+   if (
+  needsOnboarding &&
+  !isAdminRoute &&
+  ![
+    'onboarding',
+    'auth',
+    'pricing',
+    'support',
+    'refund',
+    'notifications',
+  ].includes(route.name)
+   ) {
+  navigate('/onboarding');
+  return null;
+   }
   switch (route.name) {
     default:
       return (
